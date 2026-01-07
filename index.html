@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Jahres‑Ziel‑Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <style>
+    /* =========================
+       Grundlegendes Layout / Design
+       ========================== */
+
+    :root {
+      --bg-color: #05070b;
+      --text-color: #f7f7f7;
+      --target-color: #ff5555;   /* Soll */
+      --actual-color: #55ff88;   /* Ist */
+      --grid-color: #444a55;     /* Hilfslinien */
+      --accent-color: #3a7cff;
+      --card-bg: #151924;
+      --danger-color: #ff5555;
+      --positive-color: #55ff88;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+      background: var(--bg-color);
+      color: var(--text-color);
+      overflow-x: auto; /* horizontale Scrollbarkeit erlaubt */
+      overflow-y: auto; /* vertikale Scrollbarkeit erlaubt */
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    /* Vollbild-Container, auf iPhones im Hochformat optimiert */
+    .app {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      padding: 10vh 4vw; /* WICHTIG: obere & untere 10% frei von Eingabefeldern */
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* =========================
+       Header-Bereich
+       ========================== */
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4px;
+    }
+
+    .app-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .icon-button {
+      background: var(--card-bg);
+      color: var(--text-color);
+      border-radius: 999px;
+      border: 1px solid #2a3140;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      min-height: 40px; /* große Touch-Fläche */
+    }
+
+    .icon-button span {
+      font-size: 1.1rem;
+    }
+
+    /* =========================
+       Kategorien-Auswahl
+       ========================== */
+
+    .category-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 0 2px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .category-pill {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      border: 1px solid #3a4355;
+      background: #10141f;
+      color: var(--text-color);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      min-height: 38px;
+    }
+
+    .category-pill.active {
+      border-color: var(--accent-color);
+      background: rgba(58, 124, 255, 0.2);
+    }
+
+    .category-name {
+      max-width: 120px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .category-pill button {
+      border: none;
+      background: transparent;
+      color: var(--text-color);
+      padding: 0;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* =========================
+       Info-Boxen
+       ========================== */
+
+    .info-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .info-card {
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 60px;
+    }
+
+    .info-label {
+      font-size: 0.7rem;
+      opacity: 0.7;
+    }
+
+    .info-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      word-wrap: break-word;
+    }
+
+    .info-sub {
+      font-size: 0.7rem;
+      opacity: 0.7;
+    }
+
+    .info-value.positive {
+      color: var(--positive-color);
+    }
+
+    .info-value.negative {
+      color: var(--danger-color);
+    }
+
+    /* =========================
+       Diagramm-Bereich
+       ========================== */
+
+    .chart-card {
+      flex: 1 1 auto;
+      margin-top: 4px;
+      background: #090d16;
+      border-radius: 16px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-height: 260px;
+    }
+
+    .chart-header-line {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      font-size: 0.8rem;
+      opacity: 0.8;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      flex: 1 1 auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 4px 0;
+    }
+
+    #yearChart {
+      width: 100%;
+      max-width: 330px;
+      height: auto;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 12px;
+      font-size: 0.75rem;
+      opacity: 0.85;
+      margin-top: 2px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-color {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+    }
+
+    /* =========================
+       Eingabebereich (Mitte des Bildschirms)
+       ========================== */
+
+    .input-card {
+      margin-top: 10px;
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 8px;
+    }
+
+    .single-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.75rem;
+    }
+
+    .field-label {
+      opacity: 0.75;
+    }
+
+    input[type="number"],
+    input[type="date"] {
+      border-radius: 10px;
+      border: 1px solid #303648;
+      background: #090d16;
+      color: var(--text-color);
+      padding: 7px 8px;
+      font-size: 0.9rem;
+      outline: none;
+      min-height: 38px; /* große Touch-Fläche */
+    }
+
+    input[type="number"]::placeholder {
+      color: #7a8192;
+    }
+
+    input[type="date"] {
+      -webkit-appearance: none;
+    }
+
+    .primary-button {
+      border-radius: 12px;
+      border: none;
+      background: var(--accent-color);
+      color: #ffffff;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 40px;
+    }
+
+    .primary-button:active {
+      opacity: 0.85;
+    }
+
+    .hint-text {
+      font-size: 0.72rem;
+      opacity: 0.75;
+    }
+
+    /* =========================
+       Einstellungen-Modal
+       ========================== */
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 999;
+      padding: 0 0 env(safe-area-inset-bottom);
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      background: #080b12;
+      border-radius: 20px 20px 0 0;
+      padding: 12px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .modal-close {
+      border: none;
+      background: transparent;
+      color: var(--text-color);
+      font-size: 1.2rem;
+      cursor: pointer;
+      min-height: 32px;
+      min-width: 32px;
+    }
+
+    .modal-section {
+      border-radius: 12px;
+      background: var(--card-bg);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .modal-section-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .modal-input-row {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr auto;
+      gap: 6px;
+      align-items: flex-end;
+    }
+
+    .modal-input-row input[type="text"],
+    .modal-input-row input[type="number"] {
+      border-radius: 10px;
+      border: 1px solid #303648;
+      background: #090d16;
+      color: var(--text-color);
+      padding: 6px 8px;
+      font-size: 0.9rem;
+      outline: none;
+      min-height: 34px;
+    }
+
+    .small-button {
+      border-radius: 10px;
+      border: none;
+      background: var(--accent-color);
+      color: #ffffff;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      min-height: 34px;
+      white-space: nowrap;
+    }
+
+    .category-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 2px;
+      font-size: 0.8rem;
+    }
+
+    .category-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .category-row span {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .danger-button {
+      background: rgba(255, 85, 85, 0.18);
+      color: var(--danger-color);
+      border-radius: 999px;
+      border: 1px solid rgba(255, 85, 85, 0.6);
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      min-height: 30px;
+    }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.75rem;
+    }
+
+    .color-row label {
+      flex: 1;
+    }
+
+    .color-row input[type="color"] {
+      width: 38px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid #303648;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    /* Kleine Scrollbar-Optimierung für iOS */
+    ::-webkit-scrollbar {
+      height: 4px;
+      width: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a3140;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- =======================
+         Header
+         ======================== -->
+    <header class="app-header">
+      <div class="app-title">Jahres‑Ziel‑Tracker</div>
+      <button id="settingsButton" class="icon-button" type="button">
+        <span>⚙️</span><span>Einstellungen</span>
+      </button>
+    </header>
+
+    <!-- =======================
+         Kategorien
+         ======================== -->
+    <section class="category-bar" id="categoryBar">
+      <!-- Dynamisch per JS -->
+    </section>
+
+    <!-- =======================
+         Info-Boxen
+         ======================== -->
+    <section class="info-row">
+      <div class="info-card">
+        <div class="info-label">Ist gesamt</div>
+        <div class="info-value" id="infoIstGesamt">–</div>
+        <div class="info-sub" id="infoIstUnit"></div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Soll bis heute</div>
+        <div class="info-value" id="infoSollBisHeute">–</div>
+        <div class="info-sub" id="infoSollUnit"></div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Abweichung</div>
+        <div class="info-value" id="infoAbweichung">–</div>
+        <div class="info-sub" id="infoRestDurchschnitt">
+          Durchschnitt nötig: –
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================
+         Diagramm-Bereich
+         ======================== -->
+    <section class="chart-card">
+      <div class="chart-header-line">
+        <span>Jahres‑Uhr</span>
+        <span id="chartDayInfo"></span>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="yearChart"></canvas>
+      </div>
+      <div class="chart-legend">
+        <div class="legend-item">
+          <span class="legend-color" id="legendTargetColor"></span>
+          <span>Soll‑Verlauf (innen, 90&nbsp;%)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-color" id="legendActualColor"></span>
+          <span>Ist‑Verlauf (Außenring, 10&nbsp;%)</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-color" id="legendGridColor"></span>
+          <span>Hilfslinien alle 10°</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================
+         Eingabebereich (nicht in obersten/untersten 10%)
+         ======================== -->
+    <section class="input-card">
+      <div class="input-row">
+        <div class="field-group">
+          <div class="field-label">Tagesfortschritt</div>
+          <input
+            type="number"
+            inputmode="decimal"
+            step="0.1"
+            id="valueInput"
+            placeholder="z. B. 5 oder -2"
+          />
+        </div>
+        <div class="field-group">
+          <div class="field-label">Datum (optional)</div>
+          <input type="date" id="dateInput" />
+        </div>
+      </div>
+      <div class="single-input-row">
+        <button class="primary-button" id="submitValueButton" type="button">
+          OK – Fortschritt speichern
+        </button>
+      </div>
+      <div class="hint-text">
+        Negative Werte sind erlaubt, um versehentliche Einträge zu korrigieren.
+        Bleibt das Datum leer, wird automatisch der heutige Tag verwendet.
+      </div>
+    </section>
+  </div>
+
+  <!-- =======================
+       Einstellungen-Modal
+       ======================== -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title">Einstellungen</div>
+        <button class="modal-close" id="closeSettingsButton" type="button">
+          ✕
+        </button>
+      </div>
+
+      <!-- Kategorie anlegen -->
+      <section class="modal-section">
+        <div class="modal-section-title">Kategorie anlegen</div>
+        <div class="modal-input-row">
+          <div class="field-group">
+            <div class="field-label">Name</div>
+            <input
+              type="text"
+              id="newCategoryName"
+              placeholder="z. B. Joggen"
+            />
+          </div>
+          <div class="field-group">
+            <div class="field-label">Jahresziel (Zahl)</div>
+            <input
+              type="number"
+              step="0.1"
+              id="newCategoryTarget"
+              placeholder="z. B. 365"
+            />
+          </div>
+          <button class="small-button" id="addCategoryButton" type="button">
+            +
+          </button>
+        </div>
+        <div class="hint-text">
+          Einheit (km, Seiten, Stunden usw.) kannst du im Namen vermerken.
+        </div>
+      </section>
+
+      <!-- Kategorien verwalten -->
+      <section class="modal-section">
+        <div class="modal-section-title">Kategorien verwalten</div>
+        <div class="category-list" id="categoryList">
+          <!-- Dynamisch -->
+        </div>
+        <div class="hint-text">
+          Tipp: Zum Umbenennen einfach auf eine Kategorie im Hauptbildschirm
+          tippen und halten (Langdruck).
+        </div>
+      </section>
+
+      <!-- Farbschema ändern -->
+      <section class="modal-section">
+        <div class="modal-section-title">Farbschema</div>
+        <div class="color-grid">
+          <div class="color-row">
+            <label for="colorBg">Hintergrund</label>
+            <input type="color" id="colorBg" />
+          </div>
+          <div class="color-row">
+            <label for="colorText">Text</label>
+            <input type="color" id="colorText" />
+          </div>
+          <div class="color-row">
+            <label for="colorTarget">Soll‑Farbe</label>
+            <input type="color" id="colorTarget" />
+          </div>
+          <div class="color-row">
+            <label for="colorActual">Ist‑Farbe</label>
+            <input type="color" id="colorActual" />
+          </div>
+          <div class="color-row">
+            <label for="colorGrid">Hilfslinien</label>
+            <input type="color" id="colorGrid" />
+          </div>
+        </div>
+        <div class="hint-text">
+          Änderungen wirken sofort auf Diagramm und Layout.
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // =====================================
+    // Datenmodell & Utility-Funktionen
+    // =====================================
+
+    /**
+     * Struktur einer Kategorie:
+     * {
+     *   id: string,
+     *   name: string,
+     *   target: number,         // Jahresziel
+     *   entries: [{ date: 'YYYY-MM-DD', value: number }]
+     * }
+     */
+
+    const state = {
+      categories: [],
+      activeCategoryId: null,
+      colors: {
+        bg: getComputedStyle(document.documentElement).getPropertyValue(
+          "--bg-color"
+        ).trim(),
+        text: getComputedStyle(document.documentElement).getPropertyValue(
+          "--text-color"
+        ).trim(),
+        target: getComputedStyle(document.documentElement).getPropertyValue(
+          "--target-color"
+        ).trim(),
+        actual: getComputedStyle(document.documentElement).getPropertyValue(
+          "--actual-color"
+        ).trim(),
+        grid: getComputedStyle(document.documentElement).getPropertyValue(
+          "--grid-color"
+        ).trim(),
+      },
+    };
+
+    /**
+     * Liefert den aktuellen Tag im Jahr (1…365 oder 366).
+     * Für die Berechnung von "Soll bis heute" wird mit 365 Tagen gerechnet,
+     * wie in der Aufgabenbeschreibung angegeben.
+     */
+    function getDayOfYear(date = new Date()) {
+      const start = new Date(date.getFullYear(), 0, 0);
+      const diff =
+        date -
+        start +
+        (start.getTimezoneOffset() - date.getTimezoneOffset()) * 60 * 1000;
+      const oneDay = 1000 * 60 * 60 * 24;
+      return Math.floor(diff / oneDay);
+    }
+
+    /**
+     * Kürzt oder formatiert Zahlen für kompakte Anzeige.
+     */
+    function formatNumber(value, decimals = 1) {
+      if (!isFinite(value)) return "–";
+      const abs = Math.abs(value);
+      if (abs >= 1000000) {
+        return (value / 1000000).toFixed(decimals) + " Mio.";
+      }
+      if (abs >= 1000) {
+        return (value / 1000).toFixed(decimals) + "k";
+      }
+      return value.toFixed(decimals).replace(".", ",");
+    }
+
+    /**
+     * Ermittelt eine Kategorie per ID.
+     */
+    function getActiveCategory() {
+      return state.categories.find((c) => c.id === state.activeCategoryId) || null;
+    }
+
+    /**
+     * Summiert alle Werte einer Kategorie.
+     */
+    function getCategoryTotal(category) {
+      if (!category) return 0;
+      return category.entries.reduce((sum, e) => sum + (e.value || 0), 0);
+    }
+
+    /**
+     * Berechnet "Soll bis heute" für eine Kategorie.
+     * Formel: Jahresziel / 365 * aktueller Tag
+     */
+    function computeSollBisHeute(category) {
+      if (!category || !isFinite(category.target) || category.target <= 0) {
+        return 0;
+      }
+      const dayOfYear = getDayOfYear();
+      return (category.target / 365) * dayOfYear;
+    }
+
+    /**
+     * Berechnet die durchschnittlich notwendige Tagesnorm,
+     * um das Jahresziel mit den verbleibenden Tagen zu schaffen.
+     */
+    function computeDailyNeededAverage(category) {
+      if (!category || !isFinite(category.target) || category.target <= 0) {
+        return { remainingDays: 0, dailyNeeded: 0 };
+      }
+      const today = getDayOfYear();
+      const remainingDays = Math.max(365 - today, 0);
+      const total = getCategoryTotal(category);
+      const remaining = Math.max(category.target - total, 0);
+      const dailyNeeded =
+        remainingDays > 0 ? remaining / remainingDays : remaining;
+      return { remainingDays, dailyNeeded };
+    }
+
+    /**
+     * Generiert eine einfache ID.
+     */
+    function createId() {
+      return (
+        "cat_" +
+        Math.random().toString(36).substring(2, 8) +
+        "_" +
+        Date.now().toString(36)
+      );
+    }
+
+    // =====================================
+    // Diagramm (Jahres-Uhr) mit Canvas
+    // =====================================
+
+    /**
+     * Zeichnet die Jahres-Uhr:
+     * - 360° Kreis = 365 Tage
+     * - Innen (0–90% des Radius): Soll-Verlauf (rot)
+     * - Außenring (90–100% des Radius): Ist-Verlauf (grün)
+     * - Hilfslinien alle 10°
+     */
+    function drawYearChart() {
+      const canvas = document.getElementById("yearChart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+
+      // Größe an verfügbaren Platz anpassen
+      const rect = canvas.getBoundingClientRect();
+      const size = Math.min(rect.width || 260, 330); // maximal 330 px
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+
+      const centerX = size / 2;
+      const centerY = size / 2;
+      const maxRadius = (size / 2) * 0.9; // etwas Abstand zum Rand
+      const innerRadius = 0;
+      const sollRadius = maxRadius * 0.9;
+      const istInnerRadius = sollRadius;
+      const istOuterRadius = maxRadius;
+
+      const category = getActiveCategory();
+      const total = getCategoryTotal(category);
+      const target = category && isFinite(category.target) ? category.target : 0;
+
+      const today = getDayOfYear();
+      const dayFraction = Math.min(today / 365, 1);
+
+      // Soll-Winkel auf Basis des aktuellen Tages (0–2π)
+      const sollAngle = dayFraction * Math.PI * 2;
+
+      // Ist-Winkel: Anteil des Ziels, den wir bereits erreicht haben
+      let istFraction = 0;
+      if (target > 0) {
+        istFraction = Math.min(total / target, 1);
+      }
+      const istAngle = istFraction * Math.PI * 2;
+
+      // Hilfslinien alle 10°
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.strokeStyle = state.colors.grid || "#444a55";
+      ctx.lineWidth = 1;
+
+      for (let deg = 0; deg < 360; deg += 10) {
+        const rad = (deg * Math.PI) / 180;
+        const xOuter = Math.cos(rad) * maxRadius;
+        const yOuter = Math.sin(rad) * maxRadius;
+        const xInner = Math.cos(rad) * (maxRadius * 0.1);
+        const yInner = Math.sin(rad) * (maxRadius * 0.1);
+        ctx.beginPath();
+        ctx.moveTo(xInner, yInner);
+        ctx.lineTo(xOuter, yOuter);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Hintergrundkreis
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, maxRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Soll-Verlauf: Kreis-Sequenz von Startwinkel -90° (oben)
+      if (sollAngle > 0) {
+        ctx.beginPath();
+        const startAngle = -Math.PI / 2;
+        ctx.strokeStyle = state.colors.target || "#ff5555";
+        ctx.lineWidth = maxRadius * 0.9; // 90% vom Mittelpunkt nach außen
+        ctx.arc(centerX, centerY, (sollRadius + innerRadius) / 2, startAngle, startAngle + sollAngle, false);
+        ctx.stroke();
+      }
+
+      // Ist-Verlauf: Außenring (90–100% des Radius)
+      if (istAngle > 0) {
+        ctx.beginPath();
+        const startAngle = -Math.PI / 2;
+        ctx.strokeStyle = state.colors.actual || "#55ff88";
+        ctx.lineWidth = istOuterRadius - istInnerRadius;
+        const istRadius = (istOuterRadius + istInnerRadius) / 2;
+        ctx.arc(centerX, centerY, istRadius, startAngle, startAngle + istAngle, false);
+        ctx.stroke();
+      }
+
+      // Markierung für "heute" (kleine Linie)
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      const todayAngle = -Math.PI / 2 + dayFraction * Math.PI * 2;
+      ctx.rotate(todayAngle);
+      ctx.beginPath();
+      ctx.moveTo(maxRadius * 0.3, 0);
+      ctx.lineTo(maxRadius * 1.02, 0);
+      ctx.strokeStyle = "rgba(255,255,255,0.6)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // =====================================
+    // UI-Rendering
+    // =====================================
+
+    function renderCategoryBar() {
+      const bar = document.getElementById("categoryBar");
+      bar.innerHTML = "";
+
+      if (state.categories.length === 0) {
+        const emptyInfo = document.createElement("div");
+        emptyInfo.textContent = "Noch keine Kategorien – in den Einstellungen anlegen.";
+        emptyInfo.style.fontSize = "0.8rem";
+        emptyInfo.style.opacity = "0.7";
+        bar.appendChild(emptyInfo);
+        return;
+      }
+
+      state.categories.forEach((cat) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className =
+          "category-pill" +
+          (cat.id === state.activeCategoryId ? " active" : "");
+        // Langdruck zum Umbenennen
+        let pressTimer = null;
+        button.addEventListener("touchstart", (e) => {
+          pressTimer = setTimeout(() => {
+            handleRenameCategory(cat.id);
+          }, 450);
+        });
+        button.addEventListener("touchend", () => {
+          clearTimeout(pressTimer);
+        });
+        button.addEventListener("mousedown", (e) => {
+          pressTimer = setTimeout(() => {
+            handleRenameCategory(cat.id);
+          }, 600);
+        });
+        button.addEventListener("mouseup", () => {
+          clearTimeout(pressTimer);
+        });
+        button.addEventListener("mouseleave", () => {
+          clearTimeout(pressTimer);
+        });
+
+        button.addEventListener("click", () => {
+          state.activeCategoryId = cat.id;
+          renderAll();
+        });
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "category-name";
+        nameSpan.textContent = cat.name || "Unbenannt";
+
+        const totalSpan = document.createElement("span");
+        totalSpan.style.opacity = "0.6";
+        totalSpan.style.fontSize = "0.75rem";
+        totalSpan.textContent = formatNumber(getCategoryTotal(cat), 1);
+
+        button.appendChild(nameSpan);
+        button.appendChild(totalSpan);
+
+        bar.appendChild(button);
+      });
+    }
+
+    function renderInfoBoxes() {
+      const cat = getActiveCategory();
+
+      const istElem = document.getElementById("infoIstGesamt");
+      const istUnit = document.getElementById("infoIstUnit");
+      const sollElem = document.getElementById("infoSollBisHeute");
+      const sollUnit = document.getElementById("infoSollUnit");
+      const abwElem = document.getElementById("infoAbweichung");
+      const restElem = document.getElementById("infoRestDurchschnitt");
+
+      if (!cat) {
+        istElem.textContent = "–";
+        istUnit.textContent = "";
+        sollElem.textContent = "–";
+        sollUnit.textContent = "";
+        abwElem.textContent = "–";
+        abwElem.classList.remove("positive", "negative");
+        restElem.textContent = "Durchschnitt nötig: –";
+        return;
+      }
+
+      const total = getCategoryTotal(cat);
+      const soll = computeSollBisHeute(cat);
+      const abweichung = total - soll;
+      const dailyInfo = computeDailyNeededAverage(cat);
+
+      // Einheit aus Name (wenn vorhanden) fürs Label extrahieren
+      let unitFromName = "";
+      const unitMatch = cat.name.match(/`\(([^)]+)\)`$/);
+      if (unitMatch) {
+        unitFromName = unitMatch[1];
+      }
+
+      istElem.textContent = formatNumber(total, 1);
+      istUnit.textContent = unitFromName ? unitFromName : "";
+
+      sollElem.textContent = formatNumber(soll, 1);
+      sollUnit.textContent = unitFromName ? unitFromName : "";
+
+      abwElem.textContent = formatNumber(abweichung, 1);
+      abwElem.classList.remove("positive", "negative");
+      if (abweichung >= 0.0001) {
+        abwElem.classList.add("positive");
+      } else if (abweichung <= -0.0001) {
+        abwElem.classList.add("negative");
+      }
+
+      if (dailyInfo.remainingDays <= 0) {
+        restElem.textContent = "Durchschnitt nötig: – (keine verbleibenden Tage)";
+      } else {
+        restElem.textContent =
+          "Durchschnitt nötig: " +
+          formatNumber(dailyInfo.dailyNeeded, 2) +
+          " pro Tag (" +
+          dailyInfo.remainingDays +
+          " Tage)";
+      }
+    }
+
+    function renderChartLegend() {
+      const targetColorEl = document.getElementById("legendTargetColor");
+      const actualColorEl = document.getElementById("legendActualColor");
+      const gridColorEl = document.getElementById("legendGridColor");
+
+      targetColorEl.style.background = state.colors.target;
+      actualColorEl.style.background = state.colors.actual;
+      gridColorEl.style.background = state.colors.grid;
+    }
+
+    function renderDayInfo() {
+      const infoEl = document.getElementById("chartDayInfo");
+      const today = new Date();
+      const dayOfYear = getDayOfYear(today);
+      const year = today.getFullYear();
+      infoEl.textContent = "Tag " + dayOfYear + " / 365 – " + year;
+    }
+
+    function renderSettingsModalLists() {
+      const list = document.getElementById("categoryList");
+      list.innerHTML = "";
+      if (state.categories.length === 0) {
+        const info = document.createElement("div");
+        info.textContent = "Noch keine Kategorien vorhanden.";
+        info.style.opacity = "0.7";
+        info.style.fontSize = "0.8rem";
+        list.appendChild(info);
+        return;
+      }
+
+      state.categories.forEach((cat) => {
+        const row = document.createElement("div");
+        row.className = "category-row";
+
+        const label = document.createElement("span");
+        label.textContent = cat.name + " (Ziel: " + formatNumber(cat.target || 0, 1) + ")";
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "danger-button";
+        delBtn.textContent = "Löschen";
+        delBtn.addEventListener("click", () => {
+          handleDeleteCategory(cat.id);
+        });
+
+        row.appendChild(label);
+        row.appendChild(delBtn);
+        list.appendChild(row);
+      });
+    }
+
+    function applyColorsToRoot() {
+      const root = document.documentElement;
+      root.style.setProperty("--bg-color", state.colors.bg);
+      root.style.setProperty("--text-color", state.colors.text);
+      root.style.setProperty("--target-color", state.colors.target);
+      root.style.setProperty("--actual-color", state.colors.actual);
+      root.style.setProperty("--grid-color", state.colors.grid);
+    }
+
+    function syncColorInputs() {
+      document.getElementById("colorBg").value = toColorInputValue(
+        state.colors.bg
+      );
+      document.getElementById("colorText").value = toColorInputValue(
+        state.colors.text
+      );
+      document.getElementById("colorTarget").value = toColorInputValue(
+        state.colors.target
+      );
+      document.getElementById("colorActual").value = toColorInputValue(
+        state.colors.actual
+      );
+      document.getElementById("colorGrid").value = toColorInputValue(
+        state.colors.grid
+      );
+    }
+
+    /**
+     * Konvertiert eine Farbe (#rrggbb oder rgb) in ein gültiges #rrggbb
+     * für das <input type="color">.
+     */
+    function toColorInputValue(color) {
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.fillStyle = color;
+      const computed = ctx.fillStyle;
+      // computed ist jetzt im Format rgb(..) oder #rrggbb
+      if (computed.startsWith("#")) {
+        if (computed.length === 4) {
+          // #rgb -> #rrggbb
+          const r = computed[1];
+          const g = computed[2];
+          const b = computed[3];
+          return "#" + r + r + g + g + b + b;
+        }
+        return computed;
+      }
+      // rgb / rgba -> in #rrggbb umwandeln
+      const m = computed.match(
+        /rgba?\(\s*(\d+)[^,\d]+(\d+)[^,\d]+(\d+)/
+      );
+      if (!m) return "#000000";
+      const r = parseInt(m[1], 10);
+      const g = parseInt(m[2], 10);
+      const b = parseInt(m[3], 10);
+      return (
+        "#" +
+        [r, g, b]
+          .map((x) => {
+            const s = x.toString(16);
+            return s.length === 1 ? "0" + s : s;
+          })
+          .join("")
+      );
+    }
+
+    function renderAll() {
+      renderCategoryBar();
+      renderInfoBoxes();
+      renderChartLegend();
+      renderDayInfo();
+      drawYearChart();
+      renderSettingsModalLists();
+    }
+
+    // =====================================
+    // Event-Handler
+    // =====================================
+
+    function handleAddCategory() {
+      const nameInput = document.getElementById("newCategoryName");
+      const targetInput = document.getElementById("newCategoryTarget");
+      const rawName = (nameInput.value || "").trim();
+      const rawTarget = targetInput.value.replace(",", ".");
+      const target = parseFloat(rawTarget);
+
+      if (!rawName) {
+        alert("Bitte einen Kategorienamen eingeben.");
+        return;
+      }
+      if (!isFinite(target) || target <= 0) {
+        alert("Bitte ein positives Jahresziel eingeben.");
+        return;
+      }
+
+      const id = createId();
+      const newCategory = {
+        id,
+        name: rawName,
+        target,
+        entries: [],
+      };
+
+      state.categories.push(newCategory);
+      if (!state.activeCategoryId) {
+        state.activeCategoryId = id;
+      }
+      nameInput.value = "";
+      targetInput.value = "";
+      renderAll();
+    }
+
+    function handleDeleteCategory(id) {
+      const cat = state.categories.find((c) => c.id === id);
+      if (!cat) return;
+      const confirmed = window.confirm(
+        `Kategorie "${cat.name}" wirklich löschen? Alle Einträge werden entfernt.`
+      );
+      if (!confirmed) return;
+
+      state.categories = state.categories.filter((c) => c.id !== id);
+      if (state.activeCategoryId === id) {
+        state.activeCategoryId =
+          state.categories.length > 0 ? state.categories[0].id : null;
+      }
+      renderAll();
+    }
+
+    function handleRenameCategory(id) {
+      const cat = state.categories.find((c) => c.id === id);
+      if (!cat) return;
+      const newName = window.prompt(
+        "Neuer Name für die Kategorie:",
+        cat.name
+      );
+      if (newName === null) return;
+      const trimmed = newName.trim();
+      if (!trimmed) return;
+      cat.name = trimmed;
+      renderAll();
+    }
+
+    function handleAddEntry() {
+      const cat = getActiveCategory();
+      if (!cat) {
+        alert("Bitte zuerst eine Kategorie anlegen und auswählen.");
+        return;
+      }
+      const valueInput = document.getElementById("valueInput");
+      const dateInput = document.getElementById("dateInput");
+
+      const rawValue = (valueInput.value || "").replace(",", ".");
+      const numericValue = parseFloat(rawValue);
+      if (!isFinite(numericValue)) {
+        alert("Bitte einen gültigen numerischen Wert eingeben (z. B. 5 oder -2).");
+        return;
+      }
+
+      let entryDateStr = (dateInput.value || "").trim();
+      if (!entryDateStr) {
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, "0");
+        const day = String(today.getDate()).padStart(2, "0");
+        entryDateStr = `${year}-${month}-${day}`;
+      }
+
+      // Neue Eintragung speichern (kumuliert wird später berechnet)
+      cat.entries.push({
+        date: entryDateStr,
+        value: numericValue,
+      });
+
+      // Eingabefelder leeren
+      valueInput.value = "";
+      // Datum lassen wir stehen – oft will man denselben Tag mehrfach nutzen
+
+      renderAll();
+    }
+
+    function openSettingsModal() {
+      const modal = document.getElementById("settingsModal");
+      modal.classList.add("active");
+      syncColorInputs();
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById("settingsModal");
+      modal.classList.remove("active");
+    }
+
+    function setupEvents() {
+      document
+        .getElementById("settingsButton")
+        .addEventListener("click", openSettingsModal);
+
+      document
+        .getElementById("closeSettingsButton")
+        .addEventListener("click", closeSettingsModal);
+
+      document
+        .getElementById("settingsModal")
+        .addEventListener("click", (e) => {
+          if (e.target === e.currentTarget) {
+            closeSettingsModal();
+          }
+        });
+
+      document
+        .getElementById("addCategoryButton")
+        .addEventListener("click", handleAddCategory);
+
+      document
+        .getElementById("submitValueButton")
+        .addEventListener("click", handleAddEntry);
+
+      // Enter-Taste im Wert-Feld
+      document
+        .getElementById("valueInput")
+        .addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            handleAddEntry();
+          }
+        });
+
+      // Farbevents
+      document.getElementById("colorBg").addEventListener("input", (e) => {
+        state.colors.bg = e.target.value;
+        applyColorsToRoot();
+        drawYearChart();
+      });
+      document.getElementById("colorText").addEventListener("input", (e) => {
+        state.colors.text = e.target.value;
+        applyColorsToRoot();
+        renderAll();
+      });
+      document.getElementById("colorTarget").addEventListener("input", (e) => {
+        state.colors.target = e.target.value;
+        applyColorsToRoot();
+        renderAll();
+      });
+      document.getElementById("colorActual").addEventListener("input", (e) => {
+        state.colors.actual = e.target.value;
+        applyColorsToRoot();
+        renderAll();
+      });
+      document.getElementById("colorGrid").addEventListener("input", (e) => {
+        state.colors.grid = e.target.value;
+        applyColorsToRoot();
+        renderAll();
+      });
+
+      // Chart bei Resize neu zeichnen (für Responsiveness)
+      window.addEventListener("resize", () => {
+        drawYearChart();
+      });
+    }
+
+    // =====================================
+    // Initialisierung
+    // =====================================
+
+    document.addEventListener("DOMContentLoaded", () => {
+      setupEvents();
+
+      // Demo-Startkategorie, damit die App nicht leer wirkt
+      const demoCategory = {
+        id: createId(),
+        name: "Joggen (km)",
+        target: 365,
+        entries: [
+          { date: "2025-01-01", value: 3 },
+          { date: "2025-01-02", value: 4.5 },
+          { date: "2025-01-03", value: -1 },
+        ],
+      };
+      state.categories.push(demoCategory);
+      state.activeCategoryId = demoCategory.id;
+
+      applyColorsToRoot();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
